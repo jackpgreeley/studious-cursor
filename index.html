@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Company Research Card</title>
+  <script>
+    const ANTHROPIC_API_KEY = "YOUR_ANTHROPIC_API_KEY_HERE";
+    const ANTHROPIC_MODEL = "claude-sonnet-4-6";
+  </script>
+  <style>
+    :root {
+      --navy-950: #071426;
+      --navy-900: #0b1b33;
+      --navy-800: #102744;
+      --navy-700: #16365c;
+      --blue-300: #7dd3fc;
+      --blue-200: #bae6fd;
+      --slate-200: #e2e8f0;
+      --slate-300: #cbd5e1;
+      --slate-500: #64748b;
+      --white: #ffffff;
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.32);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--white);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(125, 211, 252, 0.18), transparent 32rem),
+        radial-gradient(circle at bottom right, rgba(186, 230, 253, 0.12), transparent 26rem),
+        linear-gradient(135deg, var(--navy-950), var(--navy-900) 54%, #06111f);
+    }
+
+    .page {
+      width: min(980px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 56px 0;
+    }
+
+    .hero {
+      margin-bottom: 28px;
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 8px 14px;
+      border: 1px solid rgba(186, 230, 253, 0.24);
+      border-radius: 999px;
+      color: var(--blue-200);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px);
+    }
+
+    .eyebrow::before {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--blue-300);
+      box-shadow: 0 0 20px var(--blue-300);
+      content: "";
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.4rem, 7vw, 5rem);
+      line-height: 0.96;
+      letter-spacing: -0.06em;
+    }
+
+    .subtitle {
+      max-width: 680px;
+      margin: 20px auto 0;
+      color: var(--slate-300);
+      font-size: clamp(1rem, 2vw, 1.18rem);
+      line-height: 1.7;
+    }
+
+    .app-shell {
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: calc(var(--radius) + 8px);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .search-card {
+      padding: clamp(22px, 5vw, 38px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--slate-200);
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      height: 58px;
+      padding: 0 18px;
+      border: 1px solid rgba(226, 232, 240, 0.2);
+      border-radius: 18px;
+      outline: none;
+      color: var(--white);
+      font: inherit;
+      font-size: 1.04rem;
+      background: rgba(7, 20, 38, 0.78);
+      transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    input::placeholder {
+      color: rgba(203, 213, 225, 0.62);
+    }
+
+    input:focus {
+      border-color: rgba(125, 211, 252, 0.78);
+      background: rgba(7, 20, 38, 0.96);
+      box-shadow: 0 0 0 4px rgba(125, 211, 252, 0.14);
+    }
+
+    button {
+      align-self: end;
+      height: 58px;
+      padding: 0 24px;
+      border: 0;
+      border-radius: 18px;
+      color: var(--navy-950);
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--white), var(--blue-200));
+      box-shadow: 0 14px 30px rgba(125, 211, 252, 0.2);
+      transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 36px rgba(125, 211, 252, 0.28);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.62;
+    }
+
+    .helper-text {
+      margin: 14px 0 0;
+      color: var(--slate-300);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .results-region {
+      min-height: 220px;
+      padding: clamp(22px, 5vw, 38px);
+      background: rgba(7, 20, 38, 0.36);
+    }
+
+    .empty-state,
+    .error-card,
+    .result-card {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 16px 50px rgba(0, 0, 0, 0.18);
+    }
+
+    .empty-state {
+      padding: 34px;
+      color: var(--slate-500);
+      text-align: center;
+    }
+
+    .empty-state strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--navy-900);
+      font-size: 1.2rem;
+    }
+
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 180px;
+      color: var(--slate-200);
+      font-weight: 700;
+    }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 4px solid rgba(186, 230, 253, 0.22);
+      border-top-color: var(--blue-300);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .result-card {
+      overflow: hidden;
+      color: var(--navy-900);
+    }
+
+    .result-card h2 {
+      margin: 0;
+      padding: 26px 30px;
+      color: var(--white);
+      font-size: clamp(1.6rem, 3vw, 2.1rem);
+      letter-spacing: -0.04em;
+      background: linear-gradient(135deg, var(--navy-900), var(--navy-700));
+    }
+
+    .result-content {
+      display: grid;
+      gap: 18px;
+      padding: 26px 30px 30px;
+    }
+
+    .result-section {
+      padding: 20px;
+      border: 1px solid rgba(16, 39, 68, 0.1);
+      border-radius: 18px;
+      background: #f8fafc;
+    }
+
+    .result-section h3 {
+      margin: 0 0 10px;
+      color: var(--navy-800);
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .result-section p {
+      margin: 0;
+      color: #334155;
+      line-height: 1.7;
+    }
+
+    .result-section ul,
+    .result-section ol {
+      margin: 0;
+      padding-left: 1.2rem;
+      color: #334155;
+      line-height: 1.7;
+    }
+
+    .result-section li + li {
+      margin-top: 6px;
+    }
+
+    .error-card {
+      padding: 24px;
+      color: #991b1b;
+      background: #fff1f2;
+    }
+
+    .error-card strong {
+      display: block;
+      margin-bottom: 8px;
+      color: #7f1d1d;
+      font-size: 1.05rem;
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        width: min(100% - 20px, 980px);
+        padding: 24px 0;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      button {
+        width: 100%;
+      }
+
+      .result-card h2,
+      .result-content {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero" aria-labelledby="app-title">
+      <div class="eyebrow">AI research brief</div>
+      <h1 id="app-title">Company Research Card</h1>
+      <p class="subtitle">
+        Type a company name to generate a concise research card with business model,
+        market context, competitors, buyer profile, and likely pain points.
+      </p>
+    </section>
+
+    <section class="app-shell" aria-label="Company research app">
+      <div class="search-card">
+        <label for="companyName">Company name</label>
+        <div class="form-row">
+          <input id="companyName" type="text" placeholder="e.g. Stripe, Datadog, Figma" autocomplete="organization">
+          <button id="researchButton" type="button">Research</button>
+        </div>
+        <p class="helper-text">
+          Add your Anthropic API key to the <code>ANTHROPIC_API_KEY</code> variable at the top of the script before using.
+        </p>
+      </div>
+
+      <div id="results" class="results-region" aria-live="polite">
+        <div class="empty-state">
+          <strong>Ready when you are.</strong>
+          Your company brief will appear here as a clean, card-style summary.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const companyInput = document.getElementById("companyName");
+    const researchButton = document.getElementById("researchButton");
+    const results = document.getElementById("results");
+
+    researchButton.addEventListener("click", researchCompany);
+    companyInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        researchCompany();
+      }
+    });
+
+    async function researchCompany() {
+      const companyName = companyInput.value.trim();
+
+      if (!companyName) {
+        showError("Please enter a company name before starting research.");
+        companyInput.focus();
+        return;
+      }
+
+      if (!ANTHROPIC_API_KEY || ANTHROPIC_API_KEY === "YOUR_ANTHROPIC_API_KEY_HERE") {
+        showError("Add your Anthropic API key to the ANTHROPIC_API_KEY variable at the top of the script.");
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        const response = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": ANTHROPIC_API_KEY,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true"
+          },
+          body: JSON.stringify({
+            model: ANTHROPIC_MODEL,
+            max_tokens: 1600,
+            messages: [
+              {
+                role: "user",
+                content: buildPrompt(companyName)
+              }
+            ]
+          })
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(errorText || `Request failed with status ${response.status}`);
+        }
+
+        const data = await response.json();
+        const html = data.content
+          ?.filter((block) => block.type === "text")
+          .map((block) => block.text)
+          .join("")
+          .trim();
+
+        if (!html) {
+          throw new Error("Claude returned an empty response.");
+        }
+
+        results.innerHTML = sanitizeResultHtml(html);
+      } catch (error) {
+        showError(`Research request failed. ${error.message}`);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function buildPrompt(companyName) {
+      return `
+Research "${companyName}" and return ONLY clean, safe HTML for a single company research card.
+Do not include markdown fences, scripts, inline event handlers, style tags, or external assets.
+
+Use exactly this structure:
+<article class="result-card">
+  <h2>${escapeHtml(companyName)} Company Brief</h2>
+  <div class="result-content">
+    <section class="result-section">
+      <h3>What the company does</h3>
+      <p>2-3 concise sentences.</p>
+    </section>
+    <section class="result-section">
+      <h3>Business model & how they make money</h3>
+      <p>Concise explanation.</p>
+    </section>
+    <section class="result-section">
+      <h3>Funding & valuation</h3>
+      <p>Known funding and valuation details, or state if not publicly known.</p>
+    </section>
+    <section class="result-section">
+      <h3>Ideal Customer Profile</h3>
+      <p>Best-fit customers and buyer personas.</p>
+    </section>
+    <section class="result-section">
+      <h3>Top 3 competitors</h3>
+      <ol>
+        <li>Competitor 1</li>
+        <li>Competitor 2</li>
+        <li>Competitor 3</li>
+      </ol>
+    </section>
+    <section class="result-section">
+      <h3>Likely pain points their buyers face</h3>
+      <ul>
+        <li>Pain point 1</li>
+        <li>Pain point 2</li>
+        <li>Pain point 3</li>
+      </ul>
+    </section>
+  </div>
+</article>`;
+    }
+
+    function setLoading(isLoading) {
+      researchButton.disabled = isLoading;
+      companyInput.disabled = isLoading;
+
+      if (isLoading) {
+        results.innerHTML = `
+          <div class="loading" role="status">
+            <div class="spinner" aria-hidden="true"></div>
+            <span>Researching company details...</span>
+          </div>
+        `;
+      }
+    }
+
+    function showError(message) {
+      results.innerHTML = `
+        <div class="error-card" role="alert">
+          <strong>Unable to generate research card</strong>
+          <span>${escapeHtml(message)}</span>
+        </div>
+      `;
+    }
+
+    function sanitizeResultHtml(html) {
+      const allowedTags = new Set(["ARTICLE", "DIV", "SECTION", "H2", "H3", "P", "OL", "UL", "LI", "STRONG", "EM", "BR"]);
+      const allowedClasses = new Set(["result-card", "result-content", "result-section"]);
+      const template = document.createElement("template");
+      template.innerHTML = html;
+
+      sanitizeNode(template.content);
+      return template.innerHTML;
+
+      function sanitizeNode(parent) {
+        for (const node of [...parent.childNodes]) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            continue;
+          }
+
+          if (node.nodeType !== Node.ELEMENT_NODE || !allowedTags.has(node.tagName)) {
+            node.remove();
+            continue;
+          }
+
+          for (const attribute of [...node.attributes]) {
+            if (attribute.name !== "class") {
+              node.removeAttribute(attribute.name);
+            }
+          }
+
+          if (node.hasAttribute("class")) {
+            const safeClasses = node.className
+              .split(/\s+/)
+              .filter((className) => allowedClasses.has(className));
+
+            if (safeClasses.length) {
+              node.className = safeClasses.join(" ");
+            } else {
+              node.removeAttribute("class");
+            }
+          }
+
+          sanitizeNode(node);
+        }
+      }
+    }
+
+    function escapeHtml(value) {
+      return value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>

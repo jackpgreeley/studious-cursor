@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Company Research Card</title>
   <script>
-    const ANTHROPIC_API_KEY = "YOUR_ANTHROPIC_API_KEY_HERE";
+    let ANTHROPIC_API_KEY = "YOUR_ANTHROPIC_API_KEY_HERE";
     const ANTHROPIC_MODEL = "claude-sonnet-4-6";
+    const API_KEY_STORAGE_KEY = "companyResearchCardAnthropicKey";
   </script>
   <style>
     :root {
@@ -110,6 +111,10 @@
       display: grid;
       grid-template-columns: 1fr auto;
       gap: 14px;
+    }
+
+    .credential-field {
+      margin-bottom: 18px;
     }
 
     label {
@@ -330,13 +335,18 @@
 
     <section class="app-shell" aria-label="Company research app">
       <div class="search-card">
+        <div class="credential-field">
+          <label for="apiKey">Anthropic API key</label>
+          <input id="apiKey" type="password" placeholder="Paste your API key for this browser session" autocomplete="off" spellcheck="false">
+        </div>
         <label for="companyName">Company name</label>
         <div class="form-row">
           <input id="companyName" type="text" placeholder="e.g. Stripe, Datadog, Figma" autocomplete="organization">
           <button id="researchButton" type="button">Research</button>
         </div>
         <p class="helper-text">
-          Add your Anthropic API key to the <code>ANTHROPIC_API_KEY</code> variable at the top of the script before using.
+          Keep API keys out of committed code. The key you paste here stays in this browser session,
+          or you can set <code>ANTHROPIC_API_KEY</code> locally at the top of this file before opening it.
         </p>
       </div>
 
@@ -350,11 +360,30 @@
   </main>
 
   <script>
+    const apiKeyInput = document.getElementById("apiKey");
     const companyInput = document.getElementById("companyName");
     const researchButton = document.getElementById("researchButton");
     const results = document.getElementById("results");
 
+    const savedApiKey = sessionStorage.getItem(API_KEY_STORAGE_KEY);
+    if (savedApiKey) {
+      ANTHROPIC_API_KEY = savedApiKey;
+      apiKeyInput.value = savedApiKey;
+    } else if (ANTHROPIC_API_KEY !== "YOUR_ANTHROPIC_API_KEY_HERE") {
+      apiKeyInput.value = ANTHROPIC_API_KEY;
+    }
+
     researchButton.addEventListener("click", researchCompany);
+    apiKeyInput.addEventListener("input", () => {
+      const apiKey = apiKeyInput.value.trim();
+      ANTHROPIC_API_KEY = apiKey;
+
+      if (apiKey) {
+        sessionStorage.setItem(API_KEY_STORAGE_KEY, apiKey);
+      } else {
+        sessionStorage.removeItem(API_KEY_STORAGE_KEY);
+      }
+    });
     companyInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         researchCompany();
@@ -362,16 +391,18 @@
     });
 
     async function researchCompany() {
+      const apiKey = getApiKey();
       const companyName = companyInput.value.trim();
+
+      if (!apiKey) {
+        showError("Paste your Anthropic API key before starting research.");
+        apiKeyInput.focus();
+        return;
+      }
 
       if (!companyName) {
         showError("Please enter a company name before starting research.");
         companyInput.focus();
-        return;
-      }
-
-      if (!ANTHROPIC_API_KEY || ANTHROPIC_API_KEY === "YOUR_ANTHROPIC_API_KEY_HERE") {
-        showError("Add your Anthropic API key to the ANTHROPIC_API_KEY variable at the top of the script.");
         return;
       }
 
@@ -382,7 +413,7 @@
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "x-api-key": ANTHROPIC_API_KEY,
+            "x-api-key": apiKey,
             "anthropic-version": "2023-06-01",
             "anthropic-dangerous-direct-browser-access": "true"
           },
@@ -469,6 +500,7 @@ Use exactly this structure:
 
     function setLoading(isLoading) {
       researchButton.disabled = isLoading;
+      apiKeyInput.disabled = isLoading;
       companyInput.disabled = isLoading;
 
       if (isLoading) {
@@ -488,6 +520,18 @@ Use exactly this structure:
           <span>${escapeHtml(message)}</span>
         </div>
       `;
+    }
+
+    function getApiKey() {
+      const apiKey = apiKeyInput.value.trim() || ANTHROPIC_API_KEY.trim();
+
+      if (!apiKey || apiKey === "YOUR_ANTHROPIC_API_KEY_HERE") {
+        return "";
+      }
+
+      ANTHROPIC_API_KEY = apiKey;
+      sessionStorage.setItem(API_KEY_STORAGE_KEY, apiKey);
+      return apiKey;
     }
 
     function sanitizeResultHtml(html) {
